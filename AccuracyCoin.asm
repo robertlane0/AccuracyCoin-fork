@@ -859,12 +859,24 @@ AutomaticallyRunEntireROM_Loop2:  ; Run every test on page Y.
 	PHA
 	ASL A
 	TAX
-	LDA <suitePointerList+1,X
+	LDA <suitePointerList,X
 	STA <$00
+	LDA <suitePointerList+1,X
+	STA <$01
 	PLA
 	TAX
-	LDA <$00
+	LDA <$01
 	CMP #3	; if the page used to store the results is page 3 instead of page 4, we skip this test.
+	BEQ AREROM_RT_Skip
+	TYA
+	PHA                           ; preserve the page index while checking if this test is marked to be skipped.
+	LDY #0
+	LDA [$0000],Y                 ; read the test result.
+	STA <$02                       ; save it while restoring the page index.
+	PLA
+	TAY
+	LDA <$02
+	CMP #$FF                      ; if the test result is $FF, this test is marked to be skipped, so skip it.
 	BEQ AREROM_RT_Skip
 	STX <menuCursorYPos           ; The "menuCursorYPos" variable is used inside RunTest to determine what code to run.
 	PHA
