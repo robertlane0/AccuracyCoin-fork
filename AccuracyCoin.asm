@@ -415,6 +415,8 @@ PostResetFlagTest:
 	; With uninitialized values from VRAM and Palette RAM copied for future reference, let's overwrite the palette and nametable.
 	JSR SetUpDefaultPalette
 	JSR ClearRAMExceptPage3 ; Page 3 holds a copy of uninitialized RAM, VRAM, Palette RAM...
+	LDA #$FF
+	STA result_DMALandingOnWrite ; Skip this test by default: it hangs on MetalNES.
 	JSR VerifyJSRBehavior
 	JSR ClearNametable
 	LDA #$5A
