@@ -860,24 +860,24 @@ AutomaticallyRunEntireROM_Loop2:  ; Run every test on page Y.
 	ASL A
 	TAX
 	LDA <suitePointerList,X
-	STA <$00
+	STA <TestResultPointer
 	LDA <suitePointerList+1,X
-	STA <$01
+	STA <TestResultPointer+1
 	PLA
 	TAX
-	LDA <$01
+	LDA <TestResultPointer+1
 	CMP #3	; if the page used to store the results is page 3 instead of page 4, we skip this test.
-	BEQ AREROM_RT_Skip
+	BEQ AREROM_SkipAdvance
 	TYA
 	PHA                           ; preserve the page index while checking if this test is marked to be skipped.
 	LDY #0
-	LDA [$0000],Y                 ; read the test result.
+	LDA [TestResultPointer],Y     ; read the test result.
 	STA <$02                       ; save it while restoring the page index.
 	PLA
 	TAY
 	LDA <$02
 	CMP #$FF                      ; if the test result is $FF, this test is marked to be skipped, so skip it.
-	BEQ AREROM_RT_Skip
+	BEQ AREROM_SkipAdvance
 	STX <menuCursorYPos           ; The "menuCursorYPos" variable is used inside RunTest to determine what code to run.
 	PHA
 	TXA
@@ -899,14 +899,58 @@ AutomaticallyRunEntireROM_Loop2:  ; Run every test on page Y.
 	PLA
 	JSR RunTest                   ; Run the test at index X of page Y.
 	JSR WaitForVBlank
+	JMP AREROM_RT_Skip            ; normal tests rejoin below, skipping the name-advance.
+AREROM_SkipAdvance:               ; skipped tests (DRAW or $FF) still advance the test-name pointer so later names print correctly.
+	CPX #0                        ; the first test on a page has no prior name pointer to advance from.
+	BNE AREROM_AdvSave
+	PHA                           ; save A/X/Y while initializing the name pointer.
+	TXA
+	PHA
+	TYA
+	PHA
+	JSR SetUpSuitePointer         ; suitePointer = start of this page (menuTabXPos already holds the page).
+	LDA <suitePointer
+	STA <AllTestMenuTestNameOffsetLo
+	LDA <suitePointer+1
+	STA <AllTestMenuTestNameOffsetHi
+	LDY #0
+	JSR SkipSuiteName             ; advance past the suite name to the first test name.
+	JMP AREROM_AdvScan
+AREROM_AdvSave:
+	PHA                           ; save A/X/Y while advancing the name pointer.
+	TXA
+	PHA
+	TYA
+	PHA
+AREROM_AdvScan:
+	LDA <AllTestMenuTestNameOffsetLo
+	STA <$00                      ; copy the name pointer so we can measure this test's name.
+	LDA <AllTestMenuTestNameOffsetHi
+	STA <$01
+	LDY #0
+AREROM_AdvScanLoop:
+	LDA [$0000],Y
+	INY
+	CMP #$FF
+	BNE AREROM_AdvScanLoop
+	JSR AddYToNameOffset          ; advance past this test's name (+4 pointer bytes) to the next test.
+	PLA
+	TAY                           ; restore the page index.
+	PLA
+	TAX                           ; restore the test index.
+	PLA                           ; restore A.
 AREROM_RT_Skip:
 	INX                           ; increment X until X=MenuHeight.
 	CPX <menuHeight
-	BNE AutomaticallyRunEntireROM_Loop2
+	BEQ AREROM_NoLoop2
+	JMP AutomaticallyRunEntireROM_Loop2
+AREROM_NoLoop2:
 	                              ; That was all the tests on page Y.
 	INY                           ; Y++
 	CPY #((EndTableTable - TableTable)/2) ; Compare Y with the total page count.
-	BNE AutomaticallyRunEntireROM_Loop    ; And loop if there are more pages to run.
+	BEQ AREROM_NoLoop
+	JMP AutomaticallyRunEntireROM_Loop    ; And loop if there are more pages to run.
+AREROM_NoLoop:
 	; All tests are complete!
 	LDA #0
 	STA $4015
