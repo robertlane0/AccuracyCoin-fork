@@ -1888,7 +1888,7 @@ TEST_2002FlagTiming:
 	JSR Clockslide_100Minus12
 	NOP
 	NOP
-	NOP
+	LDA #$00 ; Keep the two-cycle delay, but move the loop target to page $95.
 	LDA <$00
 	LDX #0
 TEST_2002FlagTimingLoop:
