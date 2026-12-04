@@ -19412,7 +19412,6 @@ TEST_DoesTheDMA_Fail:
 	.org $FFB0
 ClearRAMAndInitSkips:
 	JSR ClearRAMExceptPage3
-	DEC result_NmiAndBrk ; Skip NMI Overlap BRK by default; the RAM clear set this result byte to zero.
 	DEC result_DMCPlaybackRate ; Skip DMC Playback Rate by default; the RAM clear set this result byte to zero.
 	RTS
 
