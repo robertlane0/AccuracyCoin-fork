@@ -414,7 +414,7 @@ PostResetFlagTest:
 	
 	; With uninitialized values from VRAM and Palette RAM copied for future reference, let's overwrite the palette and nametable.
 	JSR SetUpDefaultPalette
-	JSR ClearRAMExceptPage3 ; Page 3 holds a copy of uninitialized RAM, VRAM, Palette RAM...
+	JSR ClearRAMAndInitSkips ; Clear RAM, then set the default skip markers exactly once.
 	LDA #$FF
 	STA result_DMALandingOnWrite ; Skip this test by default: it hangs on MetalNES.
 	STA result_DMCReloadTiming ; Skip this test by default: it fails on MetalNES.
@@ -17075,9 +17075,8 @@ ClearRamLoop:
 	BNE ClearRamLoop
 	; flow into the code that clears the rest on RAM.
 ClearPage5: ; Page 5 is reserved for RAM used by tests. It's a good idea to clear this before any tests.
-	; $0498 was just cleared to zero by ClearRamLoop. DEC turns it into the $FF skip marker.
-	DEC result_DMCPlaybackRate
-	NOP ; Keep this block the same size: A and X are already zero after ClearRamLoop.
+	LDA #0
+	LDX #0
 ClearPage5Loop:
 	STA $500,X
 	STA $600,X ; it also clears page 6. (The IRQ Vector points to $600, but there are no IRQs by default. Any test needing this space should initialize it during the test)
@@ -19407,6 +19406,15 @@ TEST_DoesTheDMA_Fail:
 	STA <result_DMCDMASync_PreTest
 	JMP DMASync
 ;;;;;;;;;;;;;;;	
+
+	; The unused $FFB0-$FFBF gap holds a one-time RAM-clear/skip initializer.
+	; Keeping this helper in the gap avoids shifting any timing-sensitive test code.
+	.org $FFB0
+ClearRAMAndInitSkips:
+	JSR ClearRAMExceptPage3
+	DEC result_NmiAndBrk ; Skip NMI Overlap BRK by default; the RAM clear set this result byte to zero.
+	DEC result_DMCPlaybackRate ; Skip DMC Playback Rate by default; the RAM clear set this result byte to zero.
+	RTS
 
 	.org $FFC0
 	; 33 00s. This will be the DPCM "audio sample" played during the DMC DMA Sync loop. It should just be silence.
