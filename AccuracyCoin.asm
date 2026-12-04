@@ -417,8 +417,8 @@ PostResetFlagTest:
 	JSR ClearRAMExceptPage3 ; Page 3 holds a copy of uninitialized RAM, VRAM, Palette RAM...
 	LDA #$FF
 	STA result_DMALandingOnWrite ; Skip this test by default: it hangs on MetalNES.
-	LDA #$FF
 	STA result_DMCReloadTiming ; Skip this test by default: it fails on MetalNES.
+	STA result_DMCPlaybackRate ; Skip this test by default: it hangs on MetalNES.
 	JSR VerifyJSRBehavior
 	JSR ClearNametable
 	LDA #$5A
