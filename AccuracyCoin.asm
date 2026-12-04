@@ -418,7 +418,6 @@ PostResetFlagTest:
 	LDA #$FF
 	STA result_DMALandingOnWrite ; Skip this test by default: it hangs on MetalNES.
 	STA result_DMCReloadTiming ; Skip this test by default: it fails on MetalNES.
-	STA result_DMCPlaybackRate ; Skip this test by default: it hangs on MetalNES.
 	JSR VerifyJSRBehavior
 	JSR ClearNametable
 	LDA #$5A
@@ -17076,8 +17075,9 @@ ClearRamLoop:
 	BNE ClearRamLoop
 	; flow into the code that clears the rest on RAM.
 ClearPage5: ; Page 5 is reserved for RAM used by tests. It's a good idea to clear this before any tests.
-	LDA #0
-	LDX #0
+	; $0498 was just cleared to zero by ClearRamLoop. DEC turns it into the $FF skip marker.
+	DEC result_DMCPlaybackRate
+	NOP ; Keep this block the same size: A and X are already zero after ClearRamLoop.
 ClearPage5Loop:
 	STA $500,X
 	STA $600,X ; it also clears page 6. (The IRQ Vector points to $600, but there are no IRQs by default. Any test needing this space should initialize it during the test)
