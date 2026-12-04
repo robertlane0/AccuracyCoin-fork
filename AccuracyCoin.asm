@@ -419,8 +419,6 @@ PostResetFlagTest:
 	STA result_DMALandingOnWrite ; Skip this test by default: it hangs on MetalNES.
 	LDA #$FF
 	STA result_DMCReloadTiming ; Skip this test by default: it fails on MetalNES.
-	LDA #$FF
-	STA result_DMCPlaybackRate ; Skip this test by default: it hangs on MetalNES.
 	JSR VerifyJSRBehavior
 	JSR ClearNametable
 	LDA #$5A
