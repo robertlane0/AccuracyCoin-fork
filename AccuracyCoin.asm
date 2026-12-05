@@ -19414,6 +19414,7 @@ ClearRAMAndInitSkips:
 	JSR ClearRAMExceptPage3
 	DEC result_DMCPlaybackRate ; Skip DMC Playback Rate by default; the RAM clear set this result byte to zero.
 	DEC result_InternalDataBus ; Skip Internal Data Bus by default; the RAM clear set this result byte to zero.
+	DEC result_NMI_Control ; Skip NMI Control by default; the RAM clear set this result byte to zero.
 	RTS
 
 	.org $FFC0
