@@ -19414,8 +19414,8 @@ ClearRAMAndInitSkips:
 	JSR ClearRAMExceptPage3
 	DEC result_DMCPlaybackRate ; Skip DMC Playback Rate by default; the RAM clear set this result byte to zero.
 	DEC result_InternalDataBus ; Skip Internal Data Bus by default; the RAM clear set this result byte to zero.
-	DEC result_NMI_Control ; Skip NMI Control by default; the RAM clear set this result byte to zero.
-	RTS
+	LDX #4 ; The five PPU NMI test result bytes are contiguous at $0452-$0456.
+	JMP InitNMISkips ; Tail-call so the final RTS returns to the startup caller.
 
 	.org $FFC0
 	; 33 00s. This will be the DPCM "audio sample" played during the DMC DMA Sync loop. It should just be silence.
@@ -19425,6 +19425,18 @@ ClearRAMAndInitSkips:
 	OAMDMAWithPage2:
 	LDA #2
 	STA $4014
+	RTS
+;;;;;;;
+
+	; Skip every test whose name covers NMI behavior. The first five result bytes
+	; are contiguous; X is initialized to 4 by ClearRAMAndInitSkips.
+	.org $FFE7
+InitNMISkips:
+	DEC result_NMI_Control,X
+	DEX
+	BPL InitNMISkips
+	DEC result_NmiAndBrk
+	DEC result_NmiAndIrq
 	RTS
 ;;;;;;;
 	
